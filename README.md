@@ -5,7 +5,34 @@ Encode More About Summary Quality Than Their Scores Report*
 ([arXiv 2611.38282](https://arxiv.org/abs/2611.38282), code at
 [rajarshihaldar/probing-summary-judges](https://github.com/rajarshihaldar/probing-summary-judges)).
 
-**Status: code only. No result on the paper's judges yet.**
+**Status: Gemma-3-27b-it measured on all four criteria. Qwen3.5-27B
+activations extracted; its probe run is not finished.**
+
+## Results so far
+
+Gemma-3-27b-it, raw hidden state at `hidden_states` index 52, 1,600 summaries.
+Intervals are 90% cluster-bootstrap intervals.
+
+| Criterion | `G` | `G_sys` | `G - G_sys` | `G_within` | `G_LOSO` | Verdict |
+|---|---|---|---|---|---|---|
+| coherence | +0.193 [+0.138, +0.258] | +0.105 [+0.047, +0.177] | +0.088 [+0.021, +0.145] | +0.212 | +0.203 | survives |
+| consistency | +0.014 [-0.042, +0.096] | +0.005 | +0.009 | +0.151 | -0.007 | kill: no probe gain |
+| fluency | +0.222 [+0.095, +0.347] | +0.080 [-0.003, +0.312] | +0.142 [-0.150, +0.288] | +0.288 | +0.323 | mixed |
+| relevance | +0.194 [+0.143, +0.263] | +0.200 [+0.152, +0.265] | -0.006 [-0.040, +0.026] | +0.277 | +0.199 | survives |
+
+- The probe gain is not carried by system identity. On coherence and relevance
+  it holds inside single systems and on systems absent from training.
+- On coherence, telling the baseline the system removes about 45% of the gain
+  (`G_sys` is 54% of `G`, just above the 50% threshold of the decision rule).
+  On relevance it removes nothing.
+- The activations do encode the system: a 16-way classifier reaches 0.33 to
+  0.37 accuracy against 0.062 by chance. Probes trained on shuffled labels
+  score between -0.03 and +0.04.
+- The paper's seed-42 split, coherence: decoded 0.484, Probs 0.532, probe
+  0.703 here; 0.500, 0.511, 0.679 in the paper.
+- Consistency: under 5-fold cross-validation the probe does not beat Probs.
+
+One model, one layer, one data copy whose row order is unverified.
 
 ## The question
 
@@ -68,15 +95,34 @@ against its tables.
   system: against plain Probs, `G_within` was +0.07 in the synthetic world
   where the probe reads only system identity.
 
-### An observation to follow up
+### Where the paper reads the score, the judge is often not writing one
 
-With the paper's prompts and the chat template, Qwen2.5-7B-Instruct does not
-answer with a digit first. Its first token is `-` with probability 1.0 and it
-writes `- Coherence: 2`. The tokens "1" to "5" hold about 0.0001 of the
-next-token distribution at the position where the paper reads the decoded
-score and the Probs features. Seen on 20 summaries and one model that the
-paper does not use. Whether Gemma-3-27b-it and Qwen3.5-27B behave the same is
-not known yet; `extract_activations.py` records this as `digit_mass`.
+The paper takes the decoded score and the Probs features from the logits of
+"1" to "5" at the last prompt token. `extract_activations.py` records
+`digit_mass`, the share of the full next-token distribution on those five
+tokens at that position (all 1,600 summaries). `top_tokens.py` shows the top
+tokens and a greedy continuation (first 20 summaries).
+
+| Judge, criterion | Mean `digit_mass` | What the judge writes |
+|---|---|---|
+| Gemma, coherence | 0.998 | the digit |
+| Gemma, consistency | 1.000 | the digit |
+| Gemma, relevance | 0.999 | the digit |
+| Gemma, fluency | 0.049 | `- Fluency: 2`, first token `-` in 17 of 20 |
+| Qwen3.5, all four | 0.0000 to 0.0003 | `Thinking Process: 1. **Analyze the Request:**` |
+
+So for Gemma on fluency and for Qwen3.5 on every criterion, the paper's
+"decoded score" and "Probs" rank five tail logits of a model that is about to
+write something else. For Gemma on fluency the digit comes three tokens later;
+the decoded score read at the paper's position has alpha -0.486 on the
+seed-42 split (-0.419 in the paper). For Qwen3.5 the five-way softmax puts
+nearly all mass on "1": the decoded score has mean 1.02 and standard deviation
+0.008 on coherence.
+
+Not checked: Qwen3.5 was run with `USE_HUB_KERNELS=NO`, because the hub kernel
+failed to import on the pod; whether that changes its next-token distribution
+was not measured. The paper reports decoded alpha 0.590 for Qwen3.5 on
+coherence, which this run has not yet reproduced or contradicted.
 
 ## Running it
 
