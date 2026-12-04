@@ -86,8 +86,8 @@ nothing on relevance. On consistency I see no probe gain over Probs under
 
 For Qwen3.5 on coherence the picture is the same: gain +0.253 (+0.194 to
 +0.318), +0.278 inside single systems, +0.251 on unseen systems. On
-consistency and fluency the gain is much larger (+0.525 and +0.651), but there
-Probs carries little (alpha 0.182 and -0.046), which is what the table above
-would predict.
+consistency, fluency and relevance the gain is much larger (+0.525, +0.651 and
++0.608), but there Probs carries little (alpha 0.182, -0.046 and 0.008), which
+is what the table above would predict.
 
 I can share the code and the per-item numbers.
