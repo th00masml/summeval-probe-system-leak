@@ -49,9 +49,14 @@ it may explain the negative decoded alpha on fluency in your Table 3
 
 - My Qwen3.5 run used `USE_HUB_KERNELS=NO`, because the hub kernel failed to
   import on my machine (transformers 5.26.0, torch 2.8.0). I have not measured
-  whether that changes the next-token distribution.
-- You report decoded alpha 0.590 for Qwen3.5 on coherence. I have not yet
-  computed mine, so I do not know whether the two runs disagree.
+  directly whether that changes the next-token distribution. The run does
+  reproduce your Table 3 on a seed-42 split for coherence: raw-activation
+  probe 0.679 (yours 0.679), Probs 0.508 (yours 0.521).
+- The decoded score does not reproduce. You report alpha 0.590 for Qwen3.5 on
+  coherence; I get -0.808, because the probability-weighted score is close to
+  1 for every summary. Since Probs and the probe agree with yours, I suspect
+  the decoded score for Qwen3.5 in the paper was computed differently from
+  `weighted_score` in `get_outputs_qwen35.py`.
 - The greedy continuations cover the first 20 summaries only. The shares in
   the table cover all 1,600.
 - My data copy is `KnutJaegersberg/summeval_pairs` minus system
@@ -61,8 +66,9 @@ it may explain the negative decoded alpha on fluency in your Table 3
 
 1. In your `qwen35_metadata_<metric>.jsonl`, what do `score_probs` look like?
    Is the mass also concentrated on "1"?
-2. Which transformers version and chat template did the Qwen3.5 run use? Was
-   anything set that suppresses the reasoning preamble?
+2. How was the decoded score for Qwen3.5 in Table 3 computed? Was it the
+   weighted score at the last prompt token, or a rating parsed from generated
+   text?
 3. For Gemma on fluency, did you look at generated text? Reading the digit
    after `- Fluency:` would give a decoded score at the position where the
    judge actually answers.
@@ -77,5 +83,11 @@ single systems and +0.203 on systems absent from training. Giving the Probs
 baseline the system identity removes about 45% of the gain on coherence and
 nothing on relevance. On consistency I see no probe gain over Probs under
 5-fold cross-validation.
+
+For Qwen3.5 on coherence the picture is the same: gain +0.253 (+0.194 to
++0.318), +0.278 inside single systems, +0.251 on unseen systems. On
+consistency and fluency the gain is much larger (+0.525 and +0.651), but there
+Probs carries little (alpha 0.182 and -0.046), which is what the table above
+would predict.
 
 I can share the code and the per-item numbers.
