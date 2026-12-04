@@ -1,0 +1,6 @@
+torch
+transformers
+accelerate
+numpy
+# only for --load-4bit
+bitsandbytes
