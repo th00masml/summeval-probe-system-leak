@@ -5,8 +5,8 @@ Encode More About Summary Quality Than Their Scores Report*
 ([arXiv 2611.38282](https://arxiv.org/abs/2611.38282), code at
 [rajarshihaldar/probing-summary-judges](https://github.com/rajarshihaldar/probing-summary-judges)).
 
-**Status: Gemma-3-27b-it measured on all four criteria. Qwen3.5-27B
-activations extracted; its probe run is not finished.**
+**Status: Gemma-3-27b-it and Qwen3.5-27B measured on all four criteria.
+Closed; no further runs planned.**
 
 ## Results so far
 
@@ -32,7 +32,30 @@ Intervals are 90% cluster-bootstrap intervals.
   0.703 here; 0.500, 0.511, 0.679 in the paper.
 - Consistency: under 5-fold cross-validation the probe does not beat Probs.
 
-One model, one layer, one data copy whose row order is unverified.
+Qwen3.5-27B, same layer index, same 1,600 summaries.
+
+| Criterion | `G` | `G_sys` | `G - G_sys` | `G_within` | `G_LOSO` | Verdict |
+|---|---|---|---|---|---|---|
+| coherence | +0.253 [+0.194, +0.318] | +0.127 [+0.075, +0.199] | +0.126 [+0.046, +0.194] | +0.278 | +0.251 | survives |
+| consistency | +0.525 [+0.380, +0.645] | +0.163 [+0.060, +0.528] | +0.362 [-0.019, +0.508] | +0.315 | +0.518 | mixed |
+| fluency | +0.651 [+0.412, +0.778] | +0.119 [+0.026, +0.392] | +0.532 [+0.034, +0.683] | +0.302 | +0.608 | carried by system |
+| relevance | +0.608 [+0.542, +0.683] | +0.351 [+0.285, +0.452] | +0.257 [+0.126, +0.352] | +0.511 | +0.608 | survives |
+
+- Coherence repeats the Gemma picture: the gain holds inside single systems
+  and on unseen systems, and a system-aware baseline removes about half of it.
+- On consistency, fluency and relevance Probs carries almost nothing for
+  Qwen3.5 (alpha 0.182, -0.046, 0.008 under 5-fold), so `G` there is mostly the
+  probe's own alpha. See the next section for why.
+- The "carried by system" label on fluency follows the fixed rule but does not
+  mean the probe reads the system: the gain on systems absent from training is
+  +0.608, and the probe beats the system-aware baseline by +0.119 (interval
+  excludes 0). The rule fires because one-hot system identity lifts an empty
+  baseline from -0.046 to 0.486.
+- The paper's seed-42 split, coherence: decoded -0.808, Probs 0.508, probe
+  0.679 here; 0.590, 0.521, 0.679 in the paper. Probe and Probs reproduce; the
+  decoded score does not.
+
+Two models, one layer, one data copy whose row order is unverified.
 
 ## The question
 
@@ -122,7 +145,12 @@ nearly all mass on "1": the decoded score has mean 1.02 and standard deviation
 Not checked: Qwen3.5 was run with `USE_HUB_KERNELS=NO`, because the hub kernel
 failed to import on the pod; whether that changes its next-token distribution
 was not measured. The paper reports decoded alpha 0.590 for Qwen3.5 on
-coherence, which this run has not yet reproduced or contradicted.
+coherence; this run gives -0.808, because the probability-weighted score is
+close to 1 for every summary. Probs (0.508 against 0.521) and the probe (0.679
+against 0.679) agree with the paper, so the activations and the five logits
+match and the difference is in how the decoded score was obtained. That
+question is put to the authors in
+`runs/2026-12-04__summeval-probe-extract/note_to_authors.md`.
 
 ## Running it
 
