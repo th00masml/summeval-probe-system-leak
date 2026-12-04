@@ -2,5 +2,8 @@ torch
 transformers
 accelerate
 numpy
+# run_probes.py
+scipy
+scikit-learn
 # only for --load-4bit
 bitsandbytes
